@@ -14,6 +14,10 @@ pub const ENOATTR: i32 = rustix::io::Errno::NOATTR.raw_os_error();
 
 pub const ERANGE: i32 = rustix::io::Errno::RANGE.raw_os_error();
 
+pub const ENAMETOOLONG: i32 = rustix::io::Errno::NAMETOOLONG.raw_os_error();
+
+pub const EIO: i32 = rustix::io::Errno::IO.raw_os_error();
+
 /// An iterator over a set of extended attributes names.
 #[derive(Default, Clone)]
 pub struct XAttrs {

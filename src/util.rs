@@ -19,11 +19,29 @@ where
     F: for<'a> FnMut(&'a mut [MaybeUninit<u8>]) -> io::Result<&'a mut [u8]>,
     S: FnMut() -> io::Result<usize>,
 {
+    fn iserr(e: &io::Error) -> bool {
+        let Some(kind) = e.raw_os_error() else {
+            return true;
+        };
+
+        ![
+            crate::sys::ERANGE,
+            crate::sys::ENAMETOOLONG,
+            crate::sys::EIO,
+        ]
+        .contains(&kind)
+    }
     // Start by assuming the return value is <= 4KiB. If it is, we can do this in one syscall.
     const INITIAL_BUFFER_SIZE: usize = 4096;
     match get_value(&mut [MaybeUninit::<u8>::uninit(); INITIAL_BUFFER_SIZE]) {
-        Ok(val) => return Ok(val.to_vec()),
-        Err(e) if e.raw_os_error() != Some(crate::sys::ERANGE) => return Err(e),
+        Ok(val) => {
+            println!("get_value OK");
+            return Ok(val.to_vec());
+        }
+        Err(e) if iserr(&e) => {
+            println!("get_value failed, err = {e}");
+            return Err(e);
+        }
         _ => {}
     }
 
@@ -48,6 +66,8 @@ where
                 if vec.capacity() > vec.len() + 1 {
                     vec.shrink_to_fit();
                 }
+                let len = vec.len();
+                println!("Decided on length = {len}");
                 return Ok(vec);
             }
             Err(e) if e.raw_os_error() != Some(crate::sys::ERANGE) => return Err(e),
